@@ -4,7 +4,8 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>Resto.Front.Api.CashmaticPaymentPlugin</AssemblyName>
     <RootNamespace>Resto.Front.Api.CashmaticPaymentPlugin</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
+    <NeutralLanguage>en</NeutralLanguage>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <OutputPath>bin\$(Configuration)\Resto.Front.Api.CashmaticPaymentPlugin.V8\</OutputPath>

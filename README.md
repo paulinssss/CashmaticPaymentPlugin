@@ -10,7 +10,7 @@ Plugin per **SyrveFront POS** (API V8) che integra le casse automatiche **Cashma
 - **JSON**: `Newtonsoft.Json` (`13.0.3`)
 - **UI**: WPF (`.UseWPF = true`)
 - **LicenseModuleId**: `21074201`
-- **Localizzazione**: Italiano (`it-*`) e Inglese (fallback automatico in base alla lingua del terminale SyrveFront)
+- **Localizzazione**: file `.resx` standard .NET con satellite assemblies (`en-US`, `it-IT` e fallback di default in Inglese in base alla lingua del terminale SyrveFront)
 
 ---
 
@@ -73,7 +73,10 @@ CashmaticPaymentPlugin/
 │   ├── TransactionSession.cs         # Stato per singola transazione
 │   └── UiWindowRunner.cs             # Esecuzione finestre WPF su thread STA
 ├── Localization/
-│   └── Strings.cs                    # Localizzazione IT / EN
+│   ├── Resources.resx                # Risorse di default (Inglese)
+│   ├── Resources.en-US.resx          # Satellite assembly en-US
+│   ├── Resources.it-IT.resx          # Satellite assembly it-IT
+│   └── Strings.cs                    # Facade ResourceManager IT / EN
 ├── Windows/
 │   ├── CashmaticPaymentWindow.xaml(.cs)
 │   ├── CashmaticDepositWindow.xaml(.cs)

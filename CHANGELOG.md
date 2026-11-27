@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.1.0] - 2026-11-27
+### Modificato
+- Migrata la localizzazione ai file `.resx` standard .NET (`Resources.resx` in Inglese come fallback di default, `Resources.en-US.resx` e `Resources.it-IT.resx`) con generazione automatica dei satellite assemblies (`en-US\` e `it-IT\Resto.Front.Api.CashmaticPaymentPlugin.resources.dll`) in fase di build.
+
 ## [1.0.0] - 2026-11-27
 ### Aggiunto
 - Riscrittura completa del plugin `CashmaticPaymentPlugin` per SyrveFront POS API V8 (`.NET Framework 4.7.2`, `Resto.Front.Api.V8 8.7.6032`, `System.Reactive 4.2.0`).
