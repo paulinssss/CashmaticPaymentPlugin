@@ -14,6 +14,7 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Helpers
         private IDisposable _activateButton;
         private IDisposable _deactivateButton;
         private IDisposable _settingsButton;
+        private IDisposable _levelsButton;
         private IDisposable _checkConnectionButton;
         private IDisposable _rebootButton;
         private IDisposable _poweroffButton;
@@ -67,6 +68,10 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Helpers
             {
                 if (active)
                 {
+                    _levelsButton = PluginContext.Operations.AddButtonToPluginsMenu(
+                        Strings.MenuCashLevels,
+                        _ => _plugin.ShowLevels(allowConnectionSettings: false));
+
                     _checkConnectionButton = PluginContext.Operations.AddButtonToPluginsMenu(
                         Strings.MenuCheckConnection,
                         x => _plugin.CheckConnection(x.vm));
@@ -81,6 +86,10 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Helpers
                     _ => SetActiveState(user, true));
                 return;
             }
+
+            _levelsButton = PluginContext.Operations.AddButtonToPluginsMenu(
+                Strings.MenuCashLevels,
+                _ => _plugin.ShowLevels(allowConnectionSettings: true));
 
             _checkConnectionButton = PluginContext.Operations.AddButtonToPluginsMenu(
                 Strings.MenuCheckConnection,
@@ -108,6 +117,7 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Helpers
             SafeDispose(ref _activateButton);
             SafeDispose(ref _deactivateButton);
             SafeDispose(ref _settingsButton);
+            SafeDispose(ref _levelsButton);
             SafeDispose(ref _checkConnectionButton);
             SafeDispose(ref _rebootButton);
             SafeDispose(ref _poweroffButton);

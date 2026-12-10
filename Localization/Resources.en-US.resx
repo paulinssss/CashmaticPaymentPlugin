@@ -133,6 +133,12 @@
   <data name="PaymentWindowTitle" xml:space="preserve">
     <value>Cashmatic - Cash Payment</value>
   </data>
+  <data name="MenuCashLevels" xml:space="preserve">
+    <value>Cashmatic - Cash levels</value>
+  </data>
+  <data name="LevelsWindowTitle" xml:space="preserve">
+    <value>Cashmatic - Cash Levels</value>
+  </data>
   <data name="DepositWindowTitle" xml:space="preserve">
     <value>Cashmatic - Cash Deposit (Pay-In)</value>
   </data>

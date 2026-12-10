@@ -28,7 +28,12 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin
         public CashmaticPlugin()
         {
             var assemblyName = Assembly.GetExecutingAssembly().GetName();
-            PluginContext.Log.Info($"Initializing {assemblyName.Name} v{assemblyName.Version}...");
+#if SYRVE_API_V9
+            const string apiVersion = "V9";
+#else
+            const string apiVersion = "V8";
+#endif
+            PluginContext.Log.Info($"Initializing {assemblyName.Name} v{assemblyName.Version} (API {apiVersion})...");
             try
             {
                 ApplyHostCulture();
@@ -75,6 +80,11 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin
         internal void ShowSettings()
         {
             UiWindowRunner.ShowSettingsDialog(_apiClient);
+        }
+
+        internal void ShowLevels(bool allowConnectionSettings)
+        {
+            UiWindowRunner.ShowLevelsDialog(_apiClient, allowConnectionSettings);
         }
 
         internal void CheckConnection(IViewManager vm)

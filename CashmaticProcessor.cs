@@ -38,16 +38,37 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin
             _currency = PluginContext.Operations.GetHostRestaurant().Currency;
         }
 
+#if SYRVE_API_V9
+        public BeforeDoChequeActionResult BeforeDoChequeAction(
+            ChequeTask chequeTask,
+            ICashRegisterInfo device,
+            CashRegisterChequeExtensions chequeExtensions,
+            IViewManager viewManager)
+        {
+            ExecuteBeforeDoChequeAction(chequeTask, chequeExtensions, viewManager);
+            return new BeforeDoChequeActionResult();
+        }
+#else
         public BeforeDoCheckActionResult BeforeDoCheckAction(
             ChequeTask chequeTask,
             ICashRegisterInfo device,
             CashRegisterChequeExtensions chequeExtensions,
             IViewManager viewManager)
         {
+            ExecuteBeforeDoChequeAction(chequeTask, chequeExtensions, viewManager);
+            return new BeforeDoCheckActionResult();
+        }
+#endif
+
+        private void ExecuteBeforeDoChequeAction(
+            ChequeTask chequeTask,
+            CashRegisterChequeExtensions chequeExtensions,
+            IViewManager viewManager)
+        {
             if (!_plugin.IsActive)
             {
                 _log.Info("Cashmatic inactive: skipping BeforeDoCheckAction.");
-                return new BeforeDoCheckActionResult();
+                return;
             }
 
             try
@@ -57,7 +78,7 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin
                 if (sumToProcess == 0m)
                 {
                     _log.Info("Cashmatic BeforeDoCheckAction: cash sum is 0, skipping.");
-                    return new BeforeDoCheckActionResult();
+                    return;
                 }
 
                 if (chequeTask.IsRefund ? (sumToProcess < 0m) : (sumToProcess > 0m))
@@ -68,8 +89,6 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin
                 {
                     ProcessReturnSum(Math.Abs(sumToProcess), viewManager);
                 }
-
-                return new BeforeDoCheckActionResult();
             }
             catch (PaymentActionFailedException)
             {
@@ -146,7 +165,13 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin
             ProcessPayOut(sumToPayOut, viewManager, ref sumToPayOut);
         }
 
+#if SYRVE_API_V9
+        public void AfterDoChequeAction(ChequeTask chequeTask, PostResult result, ICashRegisterInfo device, IOperationService os, IViewManager viewManager) { }
+        public BeforeDoChequeActionResult BeforeDoFfd11CorrectionOnPaymentOrderAction(Ffd11CorrectionTask correctionTask, ICashRegisterInfo device, IViewManager viewManager) => new BeforeDoChequeActionResult();
+        public void AfterDoFfd11CorrectionOnPaymentOrderAction(Ffd11CorrectionTask correctionTask, PostResult result, ICashRegisterInfo device, IOperationService os, IViewManager viewManager) { }
+#else
         public void AfterDoCheckAction(ChequeTask chequeTask, PostResult result, ICashRegisterInfo device, IViewManager viewManager) { }
+#endif
         public void AfterPayIn(ICashRegisterInfo device, decimal sum, PostResult result, IViewManager viewManager) { }
         public void AfterPayOut(ICashRegisterInfo device, decimal sum, PostResult result, IViewManager viewManager) { }
         public void BeforeXReport(ICashRegisterInfo device, IUser authUser, IViewManager viewManager) { }

@@ -29,6 +29,7 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Localization
         public static string MenuActivate => Get(nameof(MenuActivate));
         public static string MenuDeactivate => Get(nameof(MenuDeactivate));
         public static string MenuSettings => Get(nameof(MenuSettings));
+        public static string MenuCashLevels => Get(nameof(MenuCashLevels));
         public static string MenuCheckConnection => Get(nameof(MenuCheckConnection));
         public static string MenuReboot => Get(nameof(MenuReboot));
         public static string MenuPoweroff => Get(nameof(MenuPoweroff));
@@ -84,6 +85,7 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Localization
         public static string PaymentWindowTitle => Get(nameof(PaymentWindowTitle));
         public static string DepositWindowTitle => Get(nameof(DepositWindowTitle));
         public static string SettingsWindowTitle => Get(nameof(SettingsWindowTitle));
+        public static string LevelsWindowTitle => Get(nameof(LevelsWindowTitle));
 
         public static string LabelTotalAmount => Get(nameof(LabelTotalAmount));
         public static string LabelRemaining => Get(nameof(LabelRemaining));

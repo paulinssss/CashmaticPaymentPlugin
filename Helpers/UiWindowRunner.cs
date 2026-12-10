@@ -38,6 +38,18 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Helpers
             }, waitForClose: false);
         }
 
+        public static void ShowLevelsDialog(CashmaticApiClient apiClient, bool allowConnectionSettings)
+        {
+            RunOnStaThread(() =>
+            {
+                var window = new CashmaticSettingsWindow(
+                    apiClient,
+                    openOnLevelsTab: true,
+                    allowConnectionSettings: allowConnectionSettings);
+                window.ShowDialog();
+            }, waitForClose: false);
+        }
+
         private static void RunOnStaThread(Action showDialogAction, bool waitForClose = true)
         {
             Exception capturedException = null;

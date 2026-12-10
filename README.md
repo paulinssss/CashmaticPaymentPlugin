@@ -1,11 +1,13 @@
-# CashmaticPaymentPlugin (SyrveFront POS — API V8)
+# CashmaticPaymentPlugin (SyrveFront POS — API V8 / V9)
 
-Plugin per **SyrveFront POS** (API V8) che integra le casse automatiche **Cashmatic** tramite API HTTPS REST per gestire pagamenti in contanti, rimborsi, versamenti (Pay-In), prelievi (Pay-Out) e monitoraggio livelli di cassa.
+Plugin per **SyrveFront POS** (API V8 e API V9) che integra le casse automatiche **Cashmatic** tramite API HTTPS REST per gestire pagamenti in contanti, rimborsi, versamenti (Pay-In), prelievi (Pay-Out) e monitoraggio livelli di cassa.
 
 ## Requisiti e Stack Tecnico
 
 - **Target Framework**: `.NET Framework 4.7.2` (`net472`)
-- **SyrveFront API**: `Resto.Front.Api.V8` (`8.7.6032`)
+- **SyrveFront API**:
+  - **V8**: `Resto.Front.Api.V8` (`8.7.6032`) — per SyrveFront 8.x
+  - **V9**: `Resto.Front.Api.V9` (`9.5.6059`) — per SyrveFront 9.x (incluso 9.6.x)
 - **Reactive Extensions**: `System.Reactive` (`4.2.0`)
 - **JSON**: `Newtonsoft.Json` (`13.0.3`)
 - **UI**: WPF (`.UseWPF = true`)
@@ -36,13 +38,15 @@ Plugin per **SyrveFront POS** (API V8) che integra le casse automatiche **Cashma
 
 ### 2. Menu Plugin in SyrveFront
 - **Utenti con permesso `PS_ADM`**:
+  - *Cashmatic - Livelli cassa* (accesso diretto in 1 tocco alla schermata Livelli Cassa)
   - *Cashmatic - Verifica connessione*
   - *Cashmatic - Impostazioni*
   - *Cashmatic - Riavvia dispositivo*
   - *Cashmatic - Spegni dispositivo*
   - *Cashmatic - Disattiva plugin* / *Attiva plugin*
-- **Utenti senza permesso `PS_ADM`**:
-  - *Cashmatic - Verifica connessione* (quando il plugin è attivo)
+- **Utenti senza permesso `PS_ADM`** (quando il plugin è attivo):
+  - *Cashmatic - Livelli cassa* (sola visualizzazione/stampa livelli, senza accesso al tab Connessione)
+  - *Cashmatic - Verifica connessione*
 
 ### 3. Finestra Impostazioni e Schermata Livelli Cassa
 La finestra **Impostazioni** (`CashmaticSettingsWindow`) è organizzata in due tab e include una **tastiera touch QWERTY + numerica integrata** (attivabile dal pulsante *Tastiera*, progettata per PC POS touchscreen senza tastiera fisica):
@@ -145,12 +149,17 @@ Base URL: `https://<IpAddress>:<PortNumber>/api` (autenticazione `Bearer`, rinno
 
 ## Compilazione e Installazione in SyrveFront
 
-1. Compila in configurazione **Release**:
+1. Compila in configurazione **Release** per la versione API desiderata (default `V8`):
    ```powershell
-   dotnet build .\CashmaticPaymentPlugin\CashmaticPaymentPlugin.csproj -c Release
+   # Build API V8 (SyrveFront 8.x)
+   dotnet build .\CashmaticPaymentPlugin\CashmaticPaymentPlugin.csproj -c Release -p:SyrveApiVersion=V8
+
+   # Build API V9 (SyrveFront 9.x / 9.6.x)
+   dotnet build .\CashmaticPaymentPlugin\CashmaticPaymentPlugin.csproj -c Release -p:SyrveApiVersion=V9
    ```
-2. La cartella pronta per il deploy viene generata automaticamente in:
+2. Le cartelle pronte per il deploy vengono generate separatamente in:
    ```text
    CashmaticPaymentPlugin\bin\Release\Resto.Front.Api.CashmaticPaymentPlugin.V8\
+   CashmaticPaymentPlugin\bin\Release\Resto.Front.Api.CashmaticPaymentPlugin.V9\
    ```
-3. Copia l'intera cartella `Resto.Front.Api.CashmaticPaymentPlugin.V8` nella directory `Plugins` di SyrveFront POS e riavvia SyrveFront.
+3. Copia la cartella corrispondente (`...V8` per SyrveFront 8.x oppure `...V9` per SyrveFront 9.x) nella directory `Plugins` di SyrveFront POS e riavvia SyrveFront.

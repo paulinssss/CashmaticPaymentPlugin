@@ -2,14 +2,24 @@
   <PropertyGroup>
     <TargetFramework>net472</TargetFramework>
     <UseWPF>true</UseWPF>
+    <SyrveApiVersion Condition="'$(SyrveApiVersion)' == ''">V8</SyrveApiVersion>
     <AssemblyName>Resto.Front.Api.CashmaticPaymentPlugin</AssemblyName>
     <RootNamespace>Resto.Front.Api.CashmaticPaymentPlugin</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.3.0</Version>
     <NeutralLanguage>en</NeutralLanguage>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <OutputPath>bin\$(Configuration)\Resto.Front.Api.CashmaticPaymentPlugin.V8\</OutputPath>
+    <OutputPath>bin\$(Configuration)\Resto.Front.Api.CashmaticPaymentPlugin.$(SyrveApiVersion)\</OutputPath>
+    <IntermediateOutputPath>obj\$(Configuration)\$(SyrveApiVersion)\</IntermediateOutputPath>
     <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(SyrveApiVersion)' == 'V8'">
+    <DefineConstants>$(DefineConstants);SYRVE_API_V8</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(SyrveApiVersion)' == 'V9'">
+    <DefineConstants>$(DefineConstants);SYRVE_API_V9</DefineConstants>
   </PropertyGroup>
 
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
@@ -21,10 +31,14 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Include="Manifest.xml">
+    <None Update="Manifest.xml" Condition="'$(SyrveApiVersion)' == 'V8'">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <None Include="App.config" />
+    <None Update="Manifest.V9.xml" Condition="'$(SyrveApiVersion)' == 'V9'">
+      <TargetPath>Manifest.xml</TargetPath>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="App.config" />
   </ItemGroup>
 
   <ItemGroup>
@@ -33,7 +47,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Resto.Front.Api.V8" Version="8.7.6032" />
+    <PackageReference Include="Resto.Front.Api.V8" Version="8.7.6032" Condition="'$(SyrveApiVersion)' == 'V8'" />
+    <PackageReference Include="Resto.Front.Api.V9" Version="9.5.6059" Condition="'$(SyrveApiVersion)' == 'V9'" />
     <PackageReference Include="System.Reactive" Version="4.2.0">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>

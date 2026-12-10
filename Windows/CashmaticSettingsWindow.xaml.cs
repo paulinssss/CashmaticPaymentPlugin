@@ -18,6 +18,8 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Windows
     public partial class CashmaticSettingsWindow : Window
     {
         private readonly CashmaticApiClient _apiClient;
+        private readonly bool _openOnLevelsTab;
+        private readonly bool _allowConnectionSettings;
         private List<CurrencyLevel> _cachedLevels = new List<CurrencyLevel>();
         private bool _levelsLoadedOnce;
         private bool _isLoadingLevels;
@@ -25,13 +27,31 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Windows
         private UIElement _lastFocusedInput;
         private readonly List<Button> _letterButtons = new List<Button>();
 
-        public CashmaticSettingsWindow(CashmaticApiClient apiClient)
+        public CashmaticSettingsWindow(
+            CashmaticApiClient apiClient,
+            bool openOnLevelsTab = false,
+            bool allowConnectionSettings = true)
         {
             _apiClient = apiClient ?? throw new ArgumentNullException(nameof(apiClient));
+            _openOnLevelsTab = openOnLevelsTab;
+            _allowConnectionSettings = allowConnectionSettings;
             InitializeComponent();
             ApplyLocalization();
             BuildTouchKeyboard();
             WireInputFocusTracking();
+
+            if (!_allowConnectionSettings)
+            {
+                TabConnection.Visibility = Visibility.Collapsed;
+                BtnKeyboard.Visibility = Visibility.Collapsed;
+                Title = Strings.LevelsWindowTitle;
+                LblTitle.Text = Strings.LevelsWindowTitle;
+                MainTabs.SelectedItem = TabLevels;
+            }
+            else if (_openOnLevelsTab)
+            {
+                MainTabs.SelectedItem = TabLevels;
+            }
         }
 
         private void ApplyLocalization()
@@ -75,7 +95,7 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Windows
             ColTotal.Header = Strings.ColTotal;
         }
 
-        private void Window_Loaded(object sender, RoutedEventArgs e)
+        private async void Window_Loaded(object sender, RoutedEventArgs e)
         {
             var cfg = CashmaticConfig.Load();
             TxtIpAddress.Text = cfg.IpAddress;
@@ -86,6 +106,12 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Windows
             PwdPassword.Password = cfg.Password;
             UpdateEndpointPreview();
             UpdateConnectionBadge(_apiClient.IsConnected);
+
+            if ((_openOnLevelsTab || !_allowConnectionSettings) && !_levelsLoadedOnce)
+            {
+                _levelsLoadedOnce = true;
+                await LoadLevelsAsync();
+            }
         }
 
         private void BtnKeyboard_Click(object sender, RoutedEventArgs e)
