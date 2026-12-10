@@ -1,51 +1,51 @@
 # Changelog
 
 ## [1.4.2] - 2026-12-10
-### Modificato
-- Rimosso ogni limite massimo/clamp nella modifica delle soglie alert (sia con `+` che con inserimento manuale), consentendo di impostare liberamente qualsiasi valore numerico ≥ 0.
+### Changed
+- Removed upper limit/clamping when editing alert thresholds (both via `+` button and manual numeric input), allowing any value >= 0.
 
 ## [1.4.1] - 2026-12-10
-### Aggiunto
-- Inserimento manuale diretto (tramite tastiera fisica o tastiera touch integrata) nella colonna **Soglia Alert** del tab *Livelli Cassa*, in aggiunta ai pulsanti `-` / `+`.
+### Added
+- Direct manual numeric input (via physical keyboard or built-in touch keyboard) in the **Alert Threshold** column of the *Cash Levels* tab, alongside `-` / `+` buttons.
 
-### Corretto
-- Corretta l'apertura della finestra dal pulsante **Cashmatic - Livelli cassa** (rimossa la selezione anticipata del tab nel costruttore che scatenava `SelectionChanged` prima dell'avvio del Dispatcher WPF).
+### Fixed
+- Fixed opening the window from the **Cashmatic - Cash levels** menu button (moved initial tab selection from constructor to `Window_Loaded` so `SelectionChanged` does not fire before the WPF Dispatcher starts).
 
 ## [1.4.0] - 2026-12-10
-### Aggiunto
-- Aggiunto il sistema di **alert livello basso banconote e monete** con popup nativo SyrveFront (`ShowOkPopup`) al termine di ogni operazione che eroga contanti (Pagamento, Prelievo/Pay-Out, Rimborso) quando uno o più tagli nei riciclatori scendono sotto la soglia configurata (`level < threshold`).
-- Aggiunta configurazione touch-friendly delle soglie per singolo taglio direttamente nel tab **Livelli Cassa** (visibile solo per `PS_ADM`): toggle *Alert livelli bassi*, pulsanti `-` / `+` per ogni taglio riciclatore, pulsante *Importa fondo cassa* (`floatLevel`) e *Salva soglie*.
-- Persistenza in `.dll.config` tramite i parametri `LowLevelAlertsEnabled` e `LowLevelThresholds`.
+### Added
+- Added **low-level banknote and coin alerts** with native SyrveFront popup (`ShowOkPopup`) after every cash-dispensing operation (Payment, Pay-Out, Refund) when one or more recycler denominations drop below their configured threshold (`level < threshold`).
+- Added touch-friendly per-denomination threshold configuration directly in the **Cash Levels** tab (`PS_ADM` only): *Low level alerts* toggle, `-` / `+` buttons per recycler denomination, *Import float levels* (`floatLevel`), and *Save thresholds*.
+- Persisted `LowLevelAlertsEnabled` and `LowLevelThresholds` in `.dll.config`.
 
 ## [1.3.0] - 2026-12-10
-### Aggiunto
-- Aggiunto il tasto funzione diretto **Cashmatic - Livelli cassa** nel menu plugin di SyrveFront per aprire subito la schermata Livelli Cassa in un solo tocco (disponibile anche agli operatori non `PS_ADM` in sola visualizzazione/stampa, nascondendo il tab *Connessione* e la tastiera).
+### Added
+- Added direct **Cashmatic - Cash levels** function button to SyrveFront's plugins menu for 1-tap access (also available to non-`PS_ADM` users in view/print-only mode, hiding the *Connection* tab and keyboard).
 
 ## [1.2.0] - 2026-11-27
-### Aggiunto
-- Supporto dual-target **API V8** (`Resto.Front.Api.V8 8.7.6032`) e **API V9** (`Resto.Front.Api.V9 9.5.6059`, compatibile con SyrveFront 9.6.x) dallo stesso progetto tramite la proprietà MSBuild `-p:SyrveApiVersion=V8|V9`.
-- Aggiunto `Manifest.V9.xml` (copiato come `Manifest.xml` nella cartella di output V9 `bin\Release\Resto.Front.Api.CashmaticPaymentPlugin.V9\`).
-- Implementazione condizionale (`SYRVE_API_V9`) delle firme API V9 di `IChequeTaskProcessor` (`BeforeDoChequeAction`, `AfterDoChequeAction`, `BeforeDoFfd11CorrectionOnPaymentOrderAction`, `AfterDoFfd11CorrectionOnPaymentOrderAction`).
-- Log della versione API (`V8` / `V9`) all'avvio del plugin.
+### Added
+- Dual-target support for **API V8** (`Resto.Front.Api.V8 8.7.6032`) and **API V9** (`Resto.Front.Api.V9 9.5.6059`, compatible with SyrveFront 9.6.x) from the same project via `-p:SyrveApiVersion=V8|V9`.
+- Added `Manifest.V9.xml` (copied as `Manifest.xml` in `bin\Release\Resto.Front.Api.CashmaticPaymentPlugin.V9\`).
+- Conditional (`SYRVE_API_V9`) implementation of V9 `IChequeTaskProcessor` signatures (`BeforeDoChequeAction`, `AfterDoChequeAction`, `BeforeDoFfd11CorrectionOnPaymentOrderAction`, `AfterDoFfd11CorrectionOnPaymentOrderAction`).
+- Logged API version (`V8` / `V9`) on plugin startup.
 
 ## [1.1.0] - 2026-11-27
-### Modificato
-- Migrata la localizzazione ai file `.resx` standard .NET (`Resources.resx` in Inglese come fallback di default, `Resources.en-US.resx` e `Resources.it-IT.resx`) con generazione automatica dei satellite assemblies (`en-US\` e `it-IT\Resto.Front.Api.CashmaticPaymentPlugin.resources.dll`) in fase di build.
+### Changed
+- Migrated localization to standard .NET `.resx` files (`Resources.resx` English fallback, `Resources.en-US.resx`, `Resources.it-IT.resx`) with automatic satellite assembly generation (`en-US\` and `it-IT\Resto.Front.Api.CashmaticPaymentPlugin.resources.dll`).
 
 ## [1.0.0] - 2026-11-27
-### Aggiunto
-- Riscrittura completa del plugin `CashmaticPaymentPlugin` per SyrveFront POS API V8 (`.NET Framework 4.7.2`, `Resto.Front.Api.V8 8.7.6032`, `System.Reactive 4.2.0`).
-- Supporto completo a pagamenti contanti, rimborsi/storni totali e parziali, versamenti (Pay-In) e prelievi (Pay-Out).
-- Schermata **Livelli Cassa** (`/api/device/AllLevels`) integrata nelle Impostazioni con card riepilogative, filtri (*Tutti / Riciclatori / Cashbox*), barre di riempimento e stampa report su stampante ricevute.
-- Polling live su `/api/device/ActiveTransaction` durante i prelievi e rimborsi con aggiornamento della progress bar nativa di SyrveFront.
-- Restituzione automatica dei contanti inseriti in caso di annullamento sia durante il pagamento (`CancelPayment` + attesa `idle`) sia durante il deposito (`StopDeposit` + `StartWithdrawal`).
-- Parametro `Currency` configurabile nel `.dll.config` e nelle Impostazioni per formattare uniformemente tutti gli importi.
-- Tastiera touch QWERTY + numerica integrata direttamente nella finestra Impostazioni per uso autonomo su PC POS touchscreen.
-- Localizzazione IT/EN automatica in base alla cultura del terminale SyrveFront.
+### Added
+- Complete rewrite of `CashmaticPaymentPlugin` for SyrveFront POS API V8 (`.NET Framework 4.7.2`, `Resto.Front.Api.V8 8.7.6032`, `System.Reactive 4.2.0`).
+- Full support for cash payments, full and partial refunds, deposits (Pay-In), and withdrawals (Pay-Out).
+- **Cash Levels** screen (`/api/device/AllLevels`) integrated into Settings with summary cards, filters (*All / Recyclers / Cashbox*), fill bars, and receipt printing.
+- Live polling on `/api/device/ActiveTransaction` during withdrawals and refunds with native SyrveFront progress bar updates.
+- Automatic refund of inserted cash on cancellation during both payment (`CancelPayment` + `idle` wait) and deposit (`StopDeposit` + `StartWithdrawal`).
+- Configurable `Currency` parameter in `.dll.config` and Settings UI.
+- Built-in QWERTY + numeric touch keyboard in Settings for standalone touchscreen POS operation.
+- Automatic IT/EN localization synced with SyrveFront terminal culture.
 
-### Corretto
-- Corretto l'endpoint di rinnovo token in `/user/RenewToken` con aggiornamento effettivo del Bearer token e timestamp.
-- Rimossa la doppia chiamata HTTP su `/device/ActiveTransaction` a ogni ciclo di polling.
-- Corretto il calcolo dell'importo nei resi parziali di ordini chiusi utilizzando `ChequeTask.CashPayment` / `CashPayments` invece del totale dell'ordine originale.
-- Rilascio completo di tutte le sottoscrizioni Rx, pulsanti menu e `HttpClient` nel `Dispose()`.
-- Mascheramento delle credenziali nei log e rimozione dei testi placeholder dagli scontrini.
+### Fixed
+- Fixed token renewal endpoint to `/user/RenewToken` with proper Bearer token and timestamp update.
+- Removed duplicate HTTP call on `/device/ActiveTransaction` per polling cycle.
+- Fixed partial refund amount calculation on closed orders using `ChequeTask.CashPayment` / `CashPayments` instead of the full original order total.
+- Proper disposal of all Rx subscriptions, menu buttons, and `HttpClient` in `Dispose()`.
+- Masked credentials in logs and removed placeholder text from receipts.
