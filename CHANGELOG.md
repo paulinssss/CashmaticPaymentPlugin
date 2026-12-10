@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.4.2] - 2026-12-10
+### Modificato
+- Rimosso ogni limite massimo/clamp nella modifica delle soglie alert (sia con `+` che con inserimento manuale), consentendo di impostare liberamente qualsiasi valore numerico ≥ 0.
+
+## [1.4.1] - 2026-12-10
+### Aggiunto
+- Inserimento manuale diretto (tramite tastiera fisica o tastiera touch integrata) nella colonna **Soglia Alert** del tab *Livelli Cassa*, in aggiunta ai pulsanti `-` / `+`.
+
+### Corretto
+- Corretta l'apertura della finestra dal pulsante **Cashmatic - Livelli cassa** (rimossa la selezione anticipata del tab nel costruttore che scatenava `SelectionChanged` prima dell'avvio del Dispatcher WPF).
+
+## [1.4.0] - 2026-12-10
+### Aggiunto
+- Aggiunto il sistema di **alert livello basso banconote e monete** con popup nativo SyrveFront (`ShowOkPopup`) al termine di ogni operazione che eroga contanti (Pagamento, Prelievo/Pay-Out, Rimborso) quando uno o più tagli nei riciclatori scendono sotto la soglia configurata (`level < threshold`).
+- Aggiunta configurazione touch-friendly delle soglie per singolo taglio direttamente nel tab **Livelli Cassa** (visibile solo per `PS_ADM`): toggle *Alert livelli bassi*, pulsanti `-` / `+` per ogni taglio riciclatore, pulsante *Importa fondo cassa* (`floatLevel`) e *Salva soglie*.
+- Persistenza in `.dll.config` tramite i parametri `LowLevelAlertsEnabled` e `LowLevelThresholds`.
+
 ## [1.3.0] - 2026-12-10
 ### Aggiunto
 - Aggiunto il tasto funzione diretto **Cashmatic - Livelli cassa** nel menu plugin di SyrveFront per aprire subito la schermata Livelli Cassa in un solo tocco (disponibile anche agli operatori non `PS_ADM` in sola visualizzazione/stampa, nascondendo il tab *Connessione* e la tastiera).

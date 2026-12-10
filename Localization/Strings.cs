@@ -140,6 +140,16 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Localization
         public static string ReceiptHeaderLevels => Get(nameof(ReceiptHeaderLevels));
         public static string LevelsPrinted => Get(nameof(LevelsPrinted));
 
+        // Low-level alerts
+        public static string ColAlertThreshold => Get(nameof(ColAlertThreshold));
+        public static string ChkEnableAlerts => Get(nameof(ChkEnableAlerts));
+        public static string ButtonImportFloat => Get(nameof(ButtonImportFloat));
+        public static string ButtonSaveThresholds => Get(nameof(ButtonSaveThresholds));
+        public static string ThresholdsSaved => Get(nameof(ThresholdsSaved));
+        public static string LowLevelAlertTitle => Get(nameof(LowLevelAlertTitle));
+        public static string LowLevelAlertHeader => Get(nameof(LowLevelAlertHeader));
+        public static string LowLevelAlertItemFormat => Get(nameof(LowLevelAlertItemFormat));
+
         // Withdrawal polling
         public static string WithdrawalStarting => Get(nameof(WithdrawalStarting));
         public static string WithdrawalInProgressFormat => Get(nameof(WithdrawalInProgressFormat));

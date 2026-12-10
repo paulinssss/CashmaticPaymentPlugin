@@ -79,11 +79,13 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin
 
         internal void ShowSettings()
         {
+            PluginContext.Log.Info("Cashmatic: opening Settings window...");
             UiWindowRunner.ShowSettingsDialog(_apiClient);
         }
 
         internal void ShowLevels(bool allowConnectionSettings)
         {
+            PluginContext.Log.Info($"Cashmatic: opening Cash Levels window (allowConnectionSettings={allowConnectionSettings})...");
             UiWindowRunner.ShowLevelsDialog(_apiClient, allowConnectionSettings);
         }
 

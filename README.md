@@ -55,6 +55,7 @@ La finestra **Impostazioni** (`CashmaticSettingsWindow`) è organizzata in due t
   - Card riepilogative: **Totale in cassa**, **Riciclatori (Resto)** e **Cashbox**.
   - Filtri rapidi (*Tutti*, *Riciclatori*, *Cashbox*).
   - Tabella dettagliata per ogni taglio (Taglio, Tipo, Posizione, Pezzi, Fondo cassa, Max, barra visiva di riempimento con colori di stato, Totale €).
+  - **Configurazione Alert Livelli Bassi (solo `PS_ADM`)**: toggle *Alert livelli bassi*, colonna *Soglia Alert* con pulsanti touch `-` / `+` per ogni taglio riciclatore, pulsante *Importa fondo cassa* (`floatLevel`) e *Salva soglie*. Quando abilitato, al termine di ogni operazione che eroga contanti (Pagamento, Prelievo/Pay-Out, Rimborso) il plugin mostra un popup nativo SyrveFront con l'elenco dei tagli sotto soglia (`level < threshold`).
   - Pulsanti **Aggiorna** e **Stampa livelli** (stampa il report direttamente sulla stampante ricevute di SyrveFront).
 
 ---
@@ -117,6 +118,12 @@ Il file `Resto.Front.Api.CashmaticPaymentPlugin.dll.config` nella cartella del p
   </setting>
   <setting name="Currency" serializeAs="String">
     <value>€</value>
+  </setting>
+  <setting name="LowLevelAlertsEnabled" serializeAs="String">
+    <value>False</value>
+  </setting>
+  <setting name="LowLevelThresholds" serializeAs="String">
+    <value></value>
   </setting>
 </Resto.Front.Api.CashmaticPaymentPlugin.Settings>
 ```

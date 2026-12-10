@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
@@ -21,6 +22,7 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Windows
         private readonly bool _openOnLevelsTab;
         private readonly bool _allowConnectionSettings;
         private List<CurrencyLevel> _cachedLevels = new List<CurrencyLevel>();
+        private Dictionary<int, int> _pendingThresholds = new Dictionary<int, int>();
         private bool _levelsLoadedOnce;
         private bool _isLoadingLevels;
         private bool _isShiftActive;
@@ -44,13 +46,10 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Windows
             {
                 TabConnection.Visibility = Visibility.Collapsed;
                 BtnKeyboard.Visibility = Visibility.Collapsed;
+                AlertsConfigBar.Visibility = Visibility.Collapsed;
+                ColAlertThreshold.Visibility = Visibility.Collapsed;
                 Title = Strings.LevelsWindowTitle;
                 LblTitle.Text = Strings.LevelsWindowTitle;
-                MainTabs.SelectedItem = TabLevels;
-            }
-            else if (_openOnLevelsTab)
-            {
-                MainTabs.SelectedItem = TabLevels;
             }
         }
 
@@ -85,12 +84,17 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Windows
             BtnRefreshLevels.Content = Strings.ButtonRefresh;
             BtnPrintLevels.Content = Strings.ButtonPrintLevels;
 
+            ChkEnableAlerts.Content = Strings.ChkEnableAlerts;
+            BtnImportFloat.Content = Strings.ButtonImportFloat;
+            BtnSaveThresholds.Content = Strings.ButtonSaveThresholds;
+
             ColDenomination.Header = Strings.ColDenomination;
             ColType.Header = Strings.ColType;
             ColRouting.Header = Strings.ColRouting;
             ColLevel.Header = Strings.ColLevel;
             ColFloat.Header = Strings.ColFloat;
             ColMax.Header = Strings.ColMax;
+            ColAlertThreshold.Header = Strings.ColAlertThreshold;
             ColFill.Header = Strings.ColFill;
             ColTotal.Header = Strings.ColTotal;
         }
@@ -104,14 +108,22 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Windows
             TxtCurrency.Text = cfg.Currency;
             TxtUserName.Text = cfg.UserName;
             PwdPassword.Password = cfg.Password;
+            ChkEnableAlerts.IsChecked = cfg.LowLevelAlertsEnabled;
+            _pendingThresholds = new Dictionary<int, int>(cfg.LowLevelThresholds);
             UpdateEndpointPreview();
             UpdateConnectionBadge(_apiClient.IsConnected);
 
-            if ((_openOnLevelsTab || !_allowConnectionSettings) && !_levelsLoadedOnce)
+            if (_openOnLevelsTab || !_allowConnectionSettings)
             {
-                _levelsLoadedOnce = true;
-                await LoadLevelsAsync();
+                MainTabs.SelectedItem = TabLevels;
+                if (!_levelsLoadedOnce)
+                {
+                    _levelsLoadedOnce = true;
+                    await LoadLevelsAsync();
+                }
             }
+
+            Activate();
         }
 
         private void BtnKeyboard_Click(object sender, RoutedEventArgs e)
@@ -334,7 +346,7 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Windows
 
         private async void MainTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (e.Source != MainTabs) return;
+            if (!IsLoaded || e.Source != MainTabs) return;
             if (ReferenceEquals(MainTabs.SelectedItem, TabLevels) && !_levelsLoadedOnce)
             {
                 _levelsLoadedOnce = true;
@@ -430,10 +442,117 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Windows
                 .OrderBy(l => string.Equals(l.Routing, "recycle", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
                 .ThenBy(l => string.Equals(l.Type, "coin", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
                 .ThenBy(l => l.Value)
-                .Select(l => CurrencyLevelRow.FromModel(l, config))
+                .Select(l =>
+                {
+                    var cents = (int)Math.Round(l.Value, MidpointRounding.AwayFromZero);
+                    var threshold = _pendingThresholds.TryGetValue(cents, out var val) ? val : 0;
+                    return CurrencyLevelRow.FromModel(l, config, threshold);
+                })
                 .ToList();
 
             GridLevels.ItemsSource = rows;
+        }
+
+        private void BtnDecreaseThreshold_Click(object sender, RoutedEventArgs e)
+        {
+            if (!(sender is Button btn) || !(btn.Tag is CurrencyLevelRow row) || !row.IsRecycler) return;
+            var next = Math.Max(0, row.AlertThreshold - 1);
+            UpdatePendingThreshold(row, next);
+        }
+
+        private void BtnIncreaseThreshold_Click(object sender, RoutedEventArgs e)
+        {
+            if (!(sender is Button btn) || !(btn.Tag is CurrencyLevelRow row) || !row.IsRecycler) return;
+            UpdatePendingThreshold(row, row.AlertThreshold + 1);
+        }
+
+        private void TxtThreshold_PreviewTextInput(object sender, System.Windows.Input.TextCompositionEventArgs e)
+        {
+            e.Handled = string.IsNullOrEmpty(e.Text) || !e.Text.All(char.IsDigit);
+        }
+
+        private void TxtThreshold_GotKeyboardFocus(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e)
+        {
+            if (sender is TextBox tb)
+            {
+                _lastFocusedInput = tb;
+                tb.Dispatcher.BeginInvoke(new Action(tb.SelectAll));
+            }
+        }
+
+        private void TxtThreshold_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (!IsLoaded || !(sender is TextBox tb) || !(tb.Tag is CurrencyLevelRow row) || !row.IsRecycler) return;
+
+            var text = tb.Text?.Trim();
+            if (string.IsNullOrEmpty(text))
+            {
+                UpdatePendingThreshold(row, 0, notifyText: false);
+                return;
+            }
+
+            if (int.TryParse(text, out var parsed) && parsed >= 0)
+            {
+                UpdatePendingThreshold(row, parsed, notifyText: false);
+            }
+        }
+
+        private void TxtThreshold_LostFocus(object sender, RoutedEventArgs e)
+        {
+            if (!(sender is TextBox tb) || !(tb.Tag is CurrencyLevelRow row) || !row.IsRecycler) return;
+            tb.Text = row.AlertThreshold.ToString();
+        }
+
+        private void UpdatePendingThreshold(CurrencyLevelRow row, int newThreshold, bool notifyText = true)
+        {
+            row.SetAlertThreshold(newThreshold, notifyText);
+            if (newThreshold > 0)
+            {
+                _pendingThresholds[row.ValueCents] = newThreshold;
+            }
+            else
+            {
+                _pendingThresholds.Remove(row.ValueCents);
+            }
+        }
+
+        private void BtnImportFloat_Click(object sender, RoutedEventArgs e)
+        {
+            if (_cachedLevels.Count == 0) return;
+
+            foreach (var item in _cachedLevels.Where(l => string.Equals(l.Routing, "recycle", StringComparison.OrdinalIgnoreCase)))
+            {
+                var cents = (int)Math.Round(item.Value, MidpointRounding.AwayFromZero);
+                if (item.FloatLevel > 0)
+                {
+                    _pendingThresholds[cents] = item.FloatLevel;
+                }
+                else
+                {
+                    _pendingThresholds.Remove(cents);
+                }
+            }
+
+            ApplyLevelsFilter();
+        }
+
+        private void BtnSaveThresholds_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var cfg = CashmaticConfig.Load();
+                cfg.LowLevelAlertsEnabled = ChkEnableAlerts.IsChecked == true;
+                cfg.LowLevelThresholds = new Dictionary<int, int>(_pendingThresholds);
+                cfg.Save();
+
+                _apiClient.UpdateAlertSettings(cfg.LowLevelAlertsEnabled, cfg.LowLevelThresholds);
+                TxtLevelsFooter.Text = Strings.ThresholdsSaved;
+            }
+            catch (Exception ex)
+            {
+                PluginContext.Log.Error($"Cashmatic alert thresholds save error: {ex}");
+                MessageBox.Show(this, ex.Message, Strings.ErrorTitle, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         private void UpdateLevelsKpis()
@@ -482,6 +601,7 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Windows
                     ? parsed
                     : CashmaticConfig.DefaultWaitingTimeSeconds;
 
+                var existing = CashmaticConfig.Load();
                 var newConfig = new CashmaticConfig
                 {
                     IpAddress = string.IsNullOrWhiteSpace(TxtIpAddress.Text) ? CashmaticConfig.DefaultIpAddress : TxtIpAddress.Text.Trim(),
@@ -489,7 +609,9 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Windows
                     UserName = string.IsNullOrWhiteSpace(TxtUserName.Text) ? CashmaticConfig.DefaultUserName : TxtUserName.Text.Trim(),
                     Password = PwdPassword.Password?.Trim() ?? CashmaticConfig.DefaultPassword,
                     WaitingTimeSeconds = waitSeconds,
-                    Currency = string.IsNullOrWhiteSpace(TxtCurrency.Text) ? CashmaticConfig.DefaultCurrency : TxtCurrency.Text.Trim()
+                    Currency = string.IsNullOrWhiteSpace(TxtCurrency.Text) ? CashmaticConfig.DefaultCurrency : TxtCurrency.Text.Trim(),
+                    LowLevelAlertsEnabled = ChkEnableAlerts.IsChecked ?? existing.LowLevelAlertsEnabled,
+                    LowLevelThresholds = new Dictionary<int, int>(_pendingThresholds)
                 };
 
                 newConfig.Save();
@@ -513,8 +635,14 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Windows
         private string FormatCurrency(decimal value) =>
             _apiClient.Config.FormatAmount(value);
 
-        private sealed class CurrencyLevelRow
+        private sealed class CurrencyLevelRow : INotifyPropertyChanged
         {
+            private int _alertThreshold;
+
+            public event PropertyChangedEventHandler PropertyChanged;
+
+            public int ValueCents { get; private set; }
+            public bool IsRecycler { get; private set; }
             public string DenominationText { get; private set; }
             public string TypeText { get; private set; }
             public string RoutingText { get; private set; }
@@ -522,10 +650,61 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Windows
             public int FloatLevel { get; private set; }
             public int MaxLevel { get; private set; }
             public double FillPercent { get; private set; }
-            public Brush StatusBrush { get; private set; }
             public string TotalText { get; private set; }
 
-            public static CurrencyLevelRow FromModel(CurrencyLevel model, CashmaticConfig config)
+            public Visibility RecyclerEditorVisibility => IsRecycler ? Visibility.Visible : Visibility.Collapsed;
+            public Visibility CashboxPlaceholderVisibility => IsRecycler ? Visibility.Collapsed : Visibility.Visible;
+
+            public int AlertThreshold
+            {
+                get => _alertThreshold;
+                set => SetAlertThreshold(value, notifyText: true);
+            }
+
+            public void SetAlertThreshold(int value, bool notifyText)
+            {
+                if (_alertThreshold == value) return;
+                _alertThreshold = value;
+                OnPropertyChanged(nameof(AlertThreshold));
+                if (notifyText)
+                {
+                    OnPropertyChanged(nameof(AlertThresholdText));
+                }
+                OnPropertyChanged(nameof(AlertThresholdBrush));
+                OnPropertyChanged(nameof(StatusBrush));
+            }
+
+            public string AlertThresholdText => _alertThreshold.ToString();
+
+            public Brush AlertThresholdBrush => new SolidColorBrush(
+                _alertThreshold > 0
+                    ? (Level < _alertThreshold ? Color.FromRgb(239, 68, 68) : Color.FromRgb(248, 250, 252))
+                    : Color.FromRgb(100, 116, 139));
+
+            public Brush StatusBrush
+            {
+                get
+                {
+                    if (IsRecycler && _alertThreshold > 0 && Level < _alertThreshold)
+                    {
+                        return new SolidColorBrush(Color.FromRgb(239, 68, 68)); // red: below alert threshold
+                    }
+
+                    if (IsRecycler && FloatLevel > 0 && Level < FloatLevel)
+                    {
+                        return new SolidColorBrush(Color.FromRgb(239, 68, 68)); // red: below float level
+                    }
+
+                    if (MaxLevel > 0 && FillPercent >= 90.0)
+                    {
+                        return new SolidColorBrush(Color.FromRgb(245, 158, 11)); // amber: near max capacity
+                    }
+
+                    return new SolidColorBrush(Color.FromRgb(34, 197, 94)); // green: healthy
+                }
+            }
+
+            public static CurrencyLevelRow FromModel(CurrencyLevel model, CashmaticConfig config, int alertThreshold)
             {
                 var isRecycle = string.Equals(model.Routing, "recycle", StringComparison.OrdinalIgnoreCase);
                 var isCoin = string.Equals(model.Type, "coin", StringComparison.OrdinalIgnoreCase);
@@ -536,22 +715,10 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Windows
                     ? Math.Min(100.0, (model.Level / (double)model.MaxLevel) * 100.0)
                     : (model.Level > 0 ? 100.0 : 0.0);
 
-                Brush brush;
-                if (isRecycle && model.FloatLevel > 0 && model.Level < model.FloatLevel)
-                {
-                    brush = new SolidColorBrush(Color.FromRgb(239, 68, 68)); // red: below float level
-                }
-                else if (model.MaxLevel > 0 && fillPct >= 90.0)
-                {
-                    brush = new SolidColorBrush(Color.FromRgb(245, 158, 11)); // amber: near max capacity
-                }
-                else
-                {
-                    brush = new SolidColorBrush(Color.FromRgb(34, 197, 94)); // green: healthy
-                }
-
                 return new CurrencyLevelRow
                 {
+                    ValueCents = (int)Math.Round(model.Value, MidpointRounding.AwayFromZero),
+                    IsRecycler = isRecycle,
                     DenominationText = config.FormatAmount(denomValue),
                     TypeText = isCoin ? Strings.TypeCoin : Strings.TypeNote,
                     RoutingText = isRecycle ? Strings.RoutingRecycle : Strings.RoutingCashbox,
@@ -559,10 +726,13 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Windows
                     FloatLevel = model.FloatLevel,
                     MaxLevel = model.MaxLevel,
                     FillPercent = fillPct,
-                    StatusBrush = brush,
-                    TotalText = config.FormatAmount(totalValue)
+                    TotalText = config.FormatAmount(totalValue),
+                    _alertThreshold = isRecycle ? alertThreshold : 0
                 };
             }
+
+            private void OnPropertyChanged(string propertyName) =>
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
     }
 }

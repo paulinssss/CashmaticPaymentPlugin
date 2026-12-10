@@ -2,10 +2,10 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Cashmatic - Settings"
-        Width="820"
-        Height="620"
-        MinWidth="740"
-        MinHeight="540"
+        Width="940"
+        Height="640"
+        MinWidth="840"
+        MinHeight="560"
         WindowStartupLocation="CenterScreen"
         Background="#0F172A"
         Foreground="#F8FAFC"
@@ -365,6 +365,7 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
@@ -452,8 +453,59 @@
                             </StackPanel>
                         </Grid>
 
+                        <!-- Low-Level Alerts Bar (PS_ADM only) -->
+                        <Border x:Name="AlertsConfigBar"
+                                Grid.Row="2"
+                                Background="#1E293B"
+                                CornerRadius="8"
+                                Padding="12,8"
+                                Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <CheckBox x:Name="ChkEnableAlerts"
+                                          Grid.Column="0"
+                                          Content="Low level alerts"
+                                          Foreground="#F8FAFC"
+                                          FontSize="14"
+                                          FontWeight="SemiBold"
+                                          VerticalAlignment="Center"
+                                          Cursor="Hand" />
+
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <Button x:Name="BtnImportFloat"
+                                            Content="Import float levels"
+                                            Height="36"
+                                            Padding="14,0"
+                                            Margin="0,0,8,0"
+                                            Background="#334155"
+                                            Foreground="#F8FAFC"
+                                            BorderThickness="0"
+                                            FontSize="13"
+                                            FontWeight="SemiBold"
+                                            Cursor="Hand"
+                                            Click="BtnImportFloat_Click" />
+
+                                    <Button x:Name="BtnSaveThresholds"
+                                            Content="Save thresholds"
+                                            Height="36"
+                                            Padding="16,0"
+                                            Background="#16A34A"
+                                            Foreground="#FFFFFF"
+                                            BorderThickness="0"
+                                            FontSize="13"
+                                            FontWeight="Bold"
+                                            Cursor="Hand"
+                                            Click="BtnSaveThresholds_Click" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
                         <!-- Levels DataGrid -->
-                        <Border Grid.Row="2" Background="#0F172A" CornerRadius="8" BorderBrush="#1E293B" BorderThickness="1">
+                        <Border Grid.Row="3" Background="#0F172A" CornerRadius="8" BorderBrush="#1E293B" BorderThickness="1">
                             <Grid>
                                 <DataGrid x:Name="GridLevels"
                                           AutoGenerateColumns="False"
@@ -466,15 +518,77 @@
                                           AlternationCount="2"
                                           Background="Transparent"
                                           BorderThickness="0"
-                                          RowHeight="36"
+                                          RowHeight="42"
                                           SelectionMode="Single">
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn x:Name="ColDenomination" Header="Denomination" Binding="{Binding DenominationText}" Width="105" FontWeight="Bold" />
-                                        <DataGridTextColumn x:Name="ColType" Header="Type" Binding="{Binding TypeText}" Width="95" />
-                                        <DataGridTextColumn x:Name="ColRouting" Header="Routing" Binding="{Binding RoutingText}" Width="105" />
-                                        <DataGridTextColumn x:Name="ColLevel" Header="Qty" Binding="{Binding Level}" Width="65" />
-                                        <DataGridTextColumn x:Name="ColFloat" Header="Float" Binding="{Binding FloatLevel}" Width="65" />
-                                        <DataGridTextColumn x:Name="ColMax" Header="Max" Binding="{Binding MaxLevel}" Width="65" />
+                                        <DataGridTextColumn x:Name="ColDenomination" Header="Denomination" Binding="{Binding DenominationText}" Width="95" FontWeight="Bold" />
+                                        <DataGridTextColumn x:Name="ColType" Header="Type" Binding="{Binding TypeText}" Width="90" />
+                                        <DataGridTextColumn x:Name="ColRouting" Header="Routing" Binding="{Binding RoutingText}" Width="95" />
+                                        <DataGridTextColumn x:Name="ColLevel" Header="Qty" Binding="{Binding Level}" Width="58" />
+                                        <DataGridTextColumn x:Name="ColFloat" Header="Float" Binding="{Binding FloatLevel}" Width="58" />
+                                        <DataGridTextColumn x:Name="ColMax" Header="Max" Binding="{Binding MaxLevel}" Width="58" />
+                                        <DataGridTemplateColumn x:Name="ColAlertThreshold" Header="Alert Threshold" Width="144">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Grid>
+                                                        <StackPanel Orientation="Horizontal"
+                                                                    HorizontalAlignment="Center"
+                                                                    VerticalAlignment="Center"
+                                                                    Visibility="{Binding RecyclerEditorVisibility}">
+                                                            <Button Content="-"
+                                                                    Width="30"
+                                                                    Height="30"
+                                                                    Focusable="False"
+                                                                    Background="#334155"
+                                                                    Foreground="#F8FAFC"
+                                                                    BorderThickness="0"
+                                                                    FontSize="16"
+                                                                    FontWeight="Bold"
+                                                                    Cursor="Hand"
+                                                                    Tag="{Binding}"
+                                                                    Click="BtnDecreaseThreshold_Click" />
+                                                            <TextBox Text="{Binding AlertThresholdText, Mode=OneWay}"
+                                                                     Width="48"
+                                                                     Height="30"
+                                                                     Margin="4,0"
+                                                                     Padding="2,0"
+                                                                     HorizontalContentAlignment="Center"
+                                                                     VerticalContentAlignment="Center"
+                                                                     Background="#1E293B"
+                                                                     Foreground="{Binding AlertThresholdBrush}"
+                                                                     CaretBrush="#F8FAFC"
+                                                                     BorderBrush="#334155"
+                                                                     BorderThickness="1"
+                                                                     FontSize="13"
+                                                                     FontWeight="Bold"
+                                                                     MaxLength="4"
+                                                                     Tag="{Binding}"
+                                                                     PreviewTextInput="TxtThreshold_PreviewTextInput"
+                                                                     GotKeyboardFocus="TxtThreshold_GotKeyboardFocus"
+                                                                     LostFocus="TxtThreshold_LostFocus"
+                                                                     TextChanged="TxtThreshold_TextChanged" />
+                                                            <Button Content="+"
+                                                                    Width="30"
+                                                                    Height="30"
+                                                                    Focusable="False"
+                                                                    Background="#2563EB"
+                                                                    Foreground="#FFFFFF"
+                                                                    BorderThickness="0"
+                                                                    FontSize="16"
+                                                                    FontWeight="Bold"
+                                                                    Cursor="Hand"
+                                                                    Tag="{Binding}"
+                                                                    Click="BtnIncreaseThreshold_Click" />
+                                                        </StackPanel>
+                                                        <TextBlock Text="—"
+                                                                   HorizontalAlignment="Center"
+                                                                   VerticalAlignment="Center"
+                                                                   Foreground="#64748B"
+                                                                   Visibility="{Binding CashboxPlaceholderVisibility}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
                                         <DataGridTemplateColumn x:Name="ColFill" Header="Fill" Width="*">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
@@ -488,7 +602,7 @@
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
-                                        <DataGridTextColumn x:Name="ColTotal" Header="Total" Binding="{Binding TotalText}" Width="105" FontWeight="SemiBold" />
+                                        <DataGridTextColumn x:Name="ColTotal" Header="Total" Binding="{Binding TotalText}" Width="98" FontWeight="SemiBold" />
                                     </DataGrid.Columns>
                                 </DataGrid>
 
@@ -505,7 +619,7 @@
                         </Border>
 
                         <!-- Footer -->
-                        <Grid Grid.Row="3" Margin="0,12,0,0">
+                        <Grid Grid.Row="4" Margin="0,12,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />

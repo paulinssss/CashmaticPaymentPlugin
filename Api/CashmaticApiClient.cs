@@ -68,6 +68,17 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Api
             }
         }
 
+        public void UpdateAlertSettings(bool enabled, Dictionary<int, int> thresholds)
+        {
+            lock (_authLock)
+            {
+                _config.LowLevelAlertsEnabled = enabled;
+                _config.LowLevelThresholds = thresholds != null
+                    ? new Dictionary<int, int>(thresholds)
+                    : new Dictionary<int, int>();
+            }
+        }
+
         public bool Connect()
         {
             lock (_authLock)

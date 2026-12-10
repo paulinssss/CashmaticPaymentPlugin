@@ -278,6 +278,11 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin
                         viewManager.ShowOkPopup(Strings.PaymentExecutedTitle, message, null);
                         PrintHelper.PrintSuccess(session);
                     }
+
+                    if (!isDeposit)
+                    {
+                        LowLevelAlertService.CheckAndNotify(_apiClient, viewManager);
+                    }
                     return;
 
                 case TransactionOutcome.Disconnected:
@@ -339,6 +344,8 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin
                 viewManager.ShowOkPopup(Strings.RefundPartialTitle, summary, null);
                 PrintHelper.PrintSuccess(session);
             }
+
+            LowLevelAlertService.CheckAndNotify(_apiClient, viewManager);
         }
 
         private void ProcessPayOut(decimal requestedSum, IViewManager viewManager, ref decimal sumToPayOut)
@@ -375,6 +382,8 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin
             PrintHelper.PrintSuccess(session);
 
             sumToPayOut = session.Dispensed;
+
+            LowLevelAlertService.CheckAndNotify(_apiClient, viewManager);
         }
 
         private TransactionSession WaitForWithdrawalCompletion(decimal requestedSum, IViewManager viewManager)

@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Configuration;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Xml;
 
@@ -25,8 +27,34 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Configuration
         public string Password { get; set; } = DefaultPassword;
         public int WaitingTimeSeconds { get; set; } = DefaultWaitingTimeSeconds;
         public string Currency { get; set; } = DefaultCurrency;
+        public bool LowLevelAlertsEnabled { get; set; }
+        public Dictionary<int, int> LowLevelThresholds { get; set; } = new Dictionary<int, int>();
 
         public string ApiUrl => $"https://{IpAddress}:{PortNumber}/api";
+
+        public bool HasActiveLowLevelAlerts =>
+            LowLevelAlertsEnabled && LowLevelThresholds != null && LowLevelThresholds.Values.Any(v => v > 0);
+
+        public int GetLowLevelThreshold(decimal valueCents)
+        {
+            if (LowLevelThresholds == null) return 0;
+            var key = (int)Math.Round(valueCents, MidpointRounding.AwayFromZero);
+            return LowLevelThresholds.TryGetValue(key, out var threshold) && threshold > 0 ? threshold : 0;
+        }
+
+        public CashmaticConfig Clone() => new CashmaticConfig
+        {
+            IpAddress = IpAddress,
+            PortNumber = PortNumber,
+            UserName = UserName,
+            Password = Password,
+            WaitingTimeSeconds = WaitingTimeSeconds,
+            Currency = Currency,
+            LowLevelAlertsEnabled = LowLevelAlertsEnabled,
+            LowLevelThresholds = LowLevelThresholds != null
+                ? new Dictionary<int, int>(LowLevelThresholds)
+                : new Dictionary<int, int>()
+        };
 
         public string FormatAmount(decimal amount)
         {
@@ -63,7 +91,15 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Configuration
 
                 config.Currency = GetSettingValue(section, "Currency") ?? DefaultCurrency;
 
-                PluginContext.Log.Info($"Cashmatic config loaded: ApiUrl={config.ApiUrl}, UserName={config.UserName}, Password=***, Wait={config.WaitingTimeSeconds}s, Currency={config.Currency}");
+                var alertsEnabledRaw = GetSettingValue(section, "LowLevelAlertsEnabled");
+                if (bool.TryParse(alertsEnabledRaw, out var alertsEnabled))
+                {
+                    config.LowLevelAlertsEnabled = alertsEnabled;
+                }
+
+                config.LowLevelThresholds = ParseThresholds(GetSettingValue(section, "LowLevelThresholds"));
+
+                PluginContext.Log.Info($"Cashmatic config loaded: ApiUrl={config.ApiUrl}, UserName={config.UserName}, Password=***, Wait={config.WaitingTimeSeconds}s, Currency={config.Currency}, LowLevelAlerts={config.LowLevelAlertsEnabled} ({config.LowLevelThresholds.Count} thresholds)");
             }
             catch (Exception ex)
             {
@@ -97,11 +133,45 @@ namespace Resto.Front.Api.CashmaticPaymentPlugin.Configuration
             }
 
             SetSettingValue(section, "Currency", string.IsNullOrWhiteSpace(Currency) ? DefaultCurrency : Currency.Trim());
+            SetSettingValue(section, "LowLevelAlertsEnabled", LowLevelAlertsEnabled.ToString());
+            SetSettingValue(section, "LowLevelThresholds", SerializeThresholds(LowLevelThresholds));
 
             section.SectionInformation.ForceSave = true;
             exeConfig.Save(ConfigurationSaveMode.Modified);
 
-            PluginContext.Log.Info($"Cashmatic config saved: ApiUrl={ApiUrl}, UserName={UserName}, Password=***, Wait={WaitingTimeSeconds}s, Currency={Currency}");
+            PluginContext.Log.Info($"Cashmatic config saved: ApiUrl={ApiUrl}, UserName={UserName}, Password=***, Wait={WaitingTimeSeconds}s, Currency={Currency}, LowLevelAlerts={LowLevelAlertsEnabled} ({LowLevelThresholds?.Count ?? 0} thresholds)");
+        }
+
+        public static Dictionary<int, int> ParseThresholds(string raw)
+        {
+            var result = new Dictionary<int, int>();
+            if (string.IsNullOrWhiteSpace(raw)) return result;
+
+            var entries = raw.Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (var entry in entries)
+            {
+                var parts = entry.Split(':');
+                if (parts.Length != 2) continue;
+
+                if (int.TryParse(parts[0].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var cents) &&
+                    int.TryParse(parts[1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var minPieces) &&
+                    cents > 0 && minPieces > 0)
+                {
+                    result[cents] = minPieces;
+                }
+            }
+
+            return result;
+        }
+
+        public static string SerializeThresholds(IDictionary<int, int> thresholds)
+        {
+            if (thresholds == null || thresholds.Count == 0) return string.Empty;
+
+            return string.Join(";", thresholds
+                .Where(kv => kv.Key > 0 && kv.Value > 0)
+                .OrderBy(kv => kv.Key)
+                .Select(kv => $"{kv.Key}:{kv.Value}"));
         }
 
         private static System.Configuration.Configuration OpenPluginConfiguration()

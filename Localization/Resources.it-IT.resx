@@ -280,6 +280,30 @@
   <data name="LevelsPrinted" xml:space="preserve">
     <value>Report livelli inviato alla stampante.</value>
   </data>
+  <data name="ColAlertThreshold" xml:space="preserve">
+    <value>Soglia Alert</value>
+  </data>
+  <data name="ChkEnableAlerts" xml:space="preserve">
+    <value>Alert livelli bassi</value>
+  </data>
+  <data name="ButtonImportFloat" xml:space="preserve">
+    <value>Importa fondo cassa</value>
+  </data>
+  <data name="ButtonSaveThresholds" xml:space="preserve">
+    <value>Salva soglie</value>
+  </data>
+  <data name="ThresholdsSaved" xml:space="preserve">
+    <value>Soglie alert salvate.</value>
+  </data>
+  <data name="LowLevelAlertTitle" xml:space="preserve">
+    <value>Attenzione - Livelli Cashmatic bassi</value>
+  </data>
+  <data name="LowLevelAlertHeader" xml:space="preserve">
+    <value>I seguenti tagli nei riciclatori sono sotto la soglia minima:</value>
+  </data>
+  <data name="LowLevelAlertItemFormat" xml:space="preserve">
+    <value>• {0} ({1}): {2} pz (min {3})</value>
+  </data>
   <data name="WithdrawalStarting" xml:space="preserve">
     <value>Avvio prelievo su Cashmatic...</value>
   </data>
